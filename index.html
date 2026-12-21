@@ -3,14 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Redirecting...</title>
-<style>html, body { margin: 0; background: #fff; color: #000; font-family: system-ui, sans-serif; } h1 { margin: 0; padding: 24px; font-size: 1.6em; }</style>
+<title>Tiny Kingdoms</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0b1220; color: #f4ead0; font-family: system-ui, sans-serif; text-align: center; }
+  a { color: #ffd45a; font-size: 1.2em; }
+  p { max-width: 28em; line-height: 1.4; margin: .6em auto; }
+  #sub { opacity: .75; font-size: .9em; }
+</style>
 </head>
 <body>
-<h1>Redirecting...</h1>
+<div>
+  <h1>Tiny Kingdoms</h1>
+  <p id="msg">Looking for the game server&hellip;</p>
+  <p id="sub"></p>
+  <p id="open" hidden><a id="link" href="#">Open the game anyway</a></p>
+</div>
 <script>
 // The address of the game changes whenever the tunnel restarts, so it lives in address.json (fetched fresh every time).
-// The page only redirects once that address answers; until then it keeps looking, silently.
+// The page only redirects once that address answers; otherwise it keeps looking, and picks up a new address by itself.
+var msg = document.getElementById('msg'), sub = document.getElementById('sub'), open = document.getElementById('open'), link = document.getElementById('link'), tries = 0;
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 async function address() { var r = await fetch('address.json?t=' + Date.now(), { cache: 'no-store' }); return (await r.json()).url; }
 async function alive(url) {
@@ -21,7 +32,13 @@ async function alive(url) {
   for (;;) {
     var url = null;
     try { url = await address(); } catch (e) {}
-    if (url && await alive(url)) { location.replace(url); return; }
+    if (url) {
+      if (await alive(url)) { msg.textContent = 'Taking you to the game\u2026'; location.replace(url); return; }
+      link.href = url; open.hidden = false;
+    }
+    tries++;
+    msg.textContent = 'The game server is not answering right now.';
+    sub.textContent = 'The Raspberry Pi may be restarting. This page keeps trying by itself (attempt ' + tries + ').';
     await sleep(5000);
   }
 })();
